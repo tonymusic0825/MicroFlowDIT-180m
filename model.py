@@ -2,6 +2,11 @@ import math
 import torch
 import torch.nn as nn
 
+# ================================================ 
+# Spatial Tokenization & 2D Positional Encoding 
+# We're using VAE latents thus we must flatten and 
+# add positional embedding for our transformer 
+# ================================================
 
 def get_2d_sincos_pos_embed(embed_dim, grid_size):
     """Generates a 2D sine-cosine positional embedding grid."""
@@ -27,6 +32,7 @@ def get_2d_sincos_pos_embed(embed_dim, grid_size):
         ],
         dim=1
     )
+    
     return pos_embed
 
 
@@ -70,6 +76,12 @@ class TimestepEmbedder(nn.Module):
         embedding = torch.cat([torch.cos(args), torch.sin(args)], dim=-1)
         return self.mlp(embedding)
 
+
+# ================================================ 
+# DiT Model 
+# We make sure to use AdaLN instead of LayerNorm 
+# Cross attention for CLIP text tokens
+# ================================================
 
 def modulate(x, shift, scale):
     return x * (1 + scale.unsqueeze(1)) + shift.unsqueeze(1)
