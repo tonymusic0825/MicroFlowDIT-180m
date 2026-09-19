@@ -118,7 +118,7 @@ class DiTBlock(nn.Module):
         nn.init.constant_(self.adaLN_modulation[-1].weight, 0)
         nn.init.constant_(self.adaLN_modulation[-1].bias, 0)
 
-    def forward(self, x, c, text_tokens):
+    def forward(self, x, c, text_tokens, mask=None):
         (
             shift_msa, scale_msa, gate_msa,
             shift_cross, scale_cross, gate_cross,
@@ -132,7 +132,16 @@ class DiTBlock(nn.Module):
 
         # Modulated Cross-Attention
         normed = modulate(self.norm2(x), shift_cross, scale_cross)
-        cross_out, _ = self.cross_attn(query=normed, key=text_tokens, value=text_tokens, need_weights=False)
+        cross_out, _ = self.cross_attn(
+            query=normed, 
+            key=text_tokens, 
+            value=text_tokens, 
+            key_padding_mask=(
+                ~mask.bool()
+                if mask is not None
+                else None
+            ),
+            need_weights=False)
         x = x + gate_cross.unsqueeze(1) * cross_out
 
         # Modulated MLP
@@ -190,7 +199,7 @@ class MicroFlowDiT(nn.Module):
         self.grid_size = grid_size
         self.num_patches = num_patches
 
-    def forward(self, x, t, text_tokens):
+    def forward(self, x, t, text_tokens, mask=None):
         # 1. Spatial Tokenization & Positional Embedding Injection
         x = self.patch_embed(x)
         x = x + self.pos_embed
@@ -200,7 +209,7 @@ class MicroFlowDiT(nn.Module):
 
         # 3. Transformer Processing Blocks
         for block in self.blocks:
-            x = block(x, c, text_tokens)
+            x = block(x, c, text_tokens, mask)
 
         # 4. Final Normalization & Linear Projection
         x = self.final_layer(x, c)
