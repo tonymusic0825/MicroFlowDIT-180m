@@ -252,8 +252,8 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="MicroFlowDiT Inference")
     parser.add_argument("--checkpoint", type=str, default="./checkpoints/latest.pt", help="Path to checkpoint")
-    parser.add_argument("--steps", type=int, default=40, help="Number of solver steps")
-    parser.add_argument("--cfg", type=float, default=3.0, help="Classifier-Free Guidance scale")
+    parser.add_argument("--steps", type=int, default=80, help="Number of solver steps")
+    parser.add_argument("--cfg", type=float, default=5.0, help="Classifier-Free Guidance scale")
     parser.add_argument("-g", "--gif", action="store_true", help="Display a GIF of the generation process")
     parser.add_argument("-s", "--save-gif", action="store_true", help="Save a GIF of the generation process to --out-dir")
     parser.add_argument("--out-dir", type=str, default="./generated", help="Directory to save GIFs into")
