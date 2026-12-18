@@ -15,9 +15,9 @@ IMAGE_DIR = os.path.join(OUTPUT_DIR, "images")
 METADATA_FILE = os.path.join(OUTPUT_DIR, "metadata.jsonl")
 TEMP_DIR = os.path.join(OUTPUT_DIR, "temp")
 
-MAX_IMAGES = 500000
+MAX_IMAGES = 1000000
 JPEG_QUALITY = 90
-START_SHARD = 40
+START_SHARD = 0
 
 def get_parquet_files():
     api = HfApi()

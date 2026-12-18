@@ -3,3 +3,9 @@ visualize_crop.py
 *.h5
 .vscode
 ./__pycache__
+*.pt
+__pycache__
+*.pth
+test.py
+my_gifs
+web_app.py

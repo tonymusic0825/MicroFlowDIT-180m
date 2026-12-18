@@ -34,6 +34,7 @@ WARMUP_STEPS = 2000        # post-accumulation
 MIN_LR_RATIO = 0.1
 
 LOG_EVERY = 500
+CHECKPOINT_EVERY = 1000 
 
 
 
@@ -63,6 +64,26 @@ def update_ema(ema_model, model, step, base_decay, warmup_steps):
                 model_param.detach(), alpha=1.0 - decay
             )
 
+def save_checkpoint(path, epoch, global_step, model, ema_model, optimizer, loss):
+    """
+    epoch here means "last fully completed epoch index" — that's what
+    start_epoch = checkpoint['epoch'] + 1 resumes from. Used both for the
+    true end-of-epoch save and for the mid-epoch safety-net save (where we
+    pass epoch - 1, since the current epoch isn't finished yet and a resume
+    should redo it from the start rather than skip it).
+    """
+    raw_model = model._orig_mod if hasattr(model, "_orig_mod") else model
+    checkpoint = {
+        "epoch": epoch,
+        "global_step": global_step,
+        "model_state_dict": raw_model.state_dict(),
+        "ema_state_dict": ema_model.state_dict(),
+        "optimizer_state_dict": optimizer.state_dict(),
+        "loss": loss,
+        "rng_state": torch.get_rng_state(),
+        "cuda_rng_state": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+    }
+    torch.save(checkpoint, path)
 
 def get_lr_multiplier(step, total_steps):
     if step < WARMUP_STEPS:
@@ -73,13 +94,24 @@ def get_lr_multiplier(step, total_steps):
  
     return MIN_LR_RATIO + (1.0 - MIN_LR_RATIO) * cosine
 
+def sample_timesteps(b, device):
+    """Logit-normal timestep sampling (sigmoid of a standard normal draw).
+
+    Concentrates sampling density around t≈0.5 and away from the extremes,
+    versus torch.rand's uniform spread. Fine, high-frequency detail (e.g.
+    facial structure) tends to resolve in a narrower mid-trajectory band
+    than coarse shape/color, so uniform sampling under-weights exactly the
+    timesteps that detail needs most. Same idea as SD3's logit-normal
+    timestep weighting.
+    """
+    return torch.sigmoid(torch.randn(b, device=device))
 
 def compute_flow_matching_loss(
     model, x1, text_tokens, attention_mask, uncond_tokens, uncond_mask, device
 ):
     b = x1.shape[0]
     x0 = torch.randn_like(x1)
-    t = torch.rand(b, device=device)
+    t = sample_timesteps(b, device)
     t_expand = t[:, None, None, None]
     xt = (1.0 - t_expand) * x0 + t_expand * x1
     target_v = x1 - x0
@@ -140,10 +172,17 @@ def train(args):
     global_step = 0
  
     # 2. Checkpoint Loading happens before torch.compile
-    if args.resume:
-        if os.path.isfile(args.resume):
-            print(f"Loading checkpoint '{args.resume}'...")
-            checkpoint = torch.load(args.resume, map_location=device, weights_only=False)
+    resume_path = args.resume
+    if resume_path == "auto":
+        auto_path = os.path.join(args.save_dir, "latest.pt")
+        resume_path = auto_path if os.path.isfile(auto_path) else None
+    elif resume_path == "none":
+        resume_path = None
+
+    if resume_path:
+        if os.path.isfile(resume_path):
+            print(f"Loading checkpoint '{resume_path}'...")
+            checkpoint = torch.load(resume_path, map_location=device, weights_only=False)
  
             clean_model_state = {
                 k.replace("_orig_mod.", ""): v for k, v in checkpoint["model_state_dict"].items()
@@ -160,8 +199,15 @@ def train(args):
             start_epoch = checkpoint["epoch"] + 1
             global_step = checkpoint["global_step"]
             print(f"Resuming from epoch {start_epoch + 1} (optimizer step {global_step})")
+
+            if "rng_state" in checkpoint:
+                torch.set_rng_state(checkpoint["rng_state"].cpu())
+            if "cuda_rng_state" in checkpoint and torch.cuda.is_available() and checkpoint["cuda_rng_state"] is not None:
+                torch.cuda.set_rng_state_all([s.cpu() for s in checkpoint["cuda_rng_state"]])
         else:
-            print(f"Checkpoint not found: {args.resume}, starting from scratch.")
+            print(f"Checkpoint not found: {resume_path}, starting from scratch.")
+    else:
+        print("No checkpoint found (or --resume none) — starting from scratch.")
  
     # 3. Compile active model after loading weights
     model = torch.compile(model)
@@ -262,6 +308,12 @@ def train(args):
                     val_loss = F.mse_loss(pred_v, target_v)
                 writer.add_scalar("Validation/Fixed_Batch_Loss", val_loss.item(), global_step)
                 model.train()
+            
+            if global_step % CHECKPOINT_EVERY == 0:
+                save_checkpoint(
+                    os.path.join(args.save_dir, "latest.pt"),
+                    epoch - 1, global_step, model, ema_model, optimizer, avg_micro_loss,
+                )
  
             progress.set_postfix({
                 "loss": f"{avg_micro_loss:.4f}",
@@ -271,31 +323,26 @@ def train(args):
         avg_loss = epoch_loss / max(1, steps_per_epoch)
         print(f"Epoch {epoch + 1} Complete | Average Loss: {avg_loss:.4f}")
  
-        raw_model = model._orig_mod if hasattr(model, "_orig_mod") else model
-        checkpoint = {
-            "epoch": epoch,
-            "global_step": global_step,
-            "model_state_dict": raw_model.state_dict(),
-            "ema_state_dict": ema_model.state_dict(),
-            "optimizer_state_dict": optimizer.state_dict(),
-            "loss": avg_loss,
-        }
- 
         latest_path = os.path.join(args.save_dir, "latest.pt")
-        torch.save(checkpoint, latest_path)
- 
+        save_checkpoint(latest_path, epoch, global_step, model, ema_model, optimizer, avg_loss)
+
         ckpt_path = os.path.join(args.save_dir, f"epoch_{epoch + 1:03d}.pt")
-        torch.save(checkpoint, ckpt_path)
+        save_checkpoint(ckpt_path, epoch, global_step, model, ema_model, optimizer, avg_loss)
         print(f"Saved checkpoint: {ckpt_path}")
+ 
  
  
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train MicroFlowDiT")
     parser.add_argument("--h5_path", type=str, default="./midjourney_latents.h5")
     parser.add_argument("--save_dir", type=str, default="./checkpoints")
-    parser.add_argument("--resume", type=str, default=None)
-    parser.add_argument("--batch_size", type=int, default=8)
-    parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument(
+        "--resume", type=str, default="auto",
+        help="Checkpoint path to resume from, 'auto' (default) to use "
+             "save_dir/latest.pt if it exists, or 'none' to force a fresh run.",
+    )
+    parser.add_argument("--batch_size", type=int, default=32)
+    parser.add_argument("--epochs", type=int, default=40)
  
     args = parser.parse_args()
     train(args)
