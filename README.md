@@ -19,7 +19,7 @@ noise (4×32×32) ──► MicroFlowDiT (12 blocks, ~180M params) ──► vel
 
 ## Samples
 
-Each GIF shows one generation from pure noise (t = 0) to the final image (t = 1), made with `generate_images.py -s`. The caption is the prompt.
+Each GIF shows one generation from pure noise (t = 0) to the final image (t = 1), made with `generate_images.py -s` (steps=80, cfg=5.0). The caption is the prompt. 
 
 <table>
   <tr>
@@ -43,6 +43,36 @@ Each GIF shows one generation from pure noise (t = 0) to the final image (t = 1)
     <td align="center" width="33%"><img src="generated/ship_at_sea_during_a_thunderstorm_20261218_095534.gif" width="256" alt="Ship at sea during a thunderstorm"><br><sub><i>Ship at sea during a thunderstorm</i></sub></td>
   </tr>
 </table>
+
+---
+
+## Training run
+
+The sample model was trained from scratch on **1M image–caption pairs** (256×256) from `brivangl/midjourney-v6-llava`.
+
+| | |
+|---|---|
+| **Optimizer steps** | **280,000** |
+| **Epochs** | **35** (≈ 7,812 steps per epoch) |
+| **Batch size** | 16 × 8 gradient accumulation = **128 effective** |
+| **Images seen** | ≈ 35.8M (280k steps × 128) |
+| **Training time** | **≈ 49 hours** of GPU time |
+| **Throughput** | ≈ 1.6 optimizer steps/s (≈ 200 images/s) |
+| **Final loss** | train ≈ 0.80, fixed-batch validation ≈ 0.78 (started at ≈ 1.04) |
+
+<details>
+<summary><b>Training hardware</b></summary>
+
+| | |
+|---|---|
+| **GPU** | NVIDIA RTX 5070 (12GB VRAM) |
+| **CPU** | AMD 9800X3D |
+| **RAM** | 32GB DDR5 RAM @ 6000 |
+| **Storage** | NVME SSD |
+| **OS** | LINUX FEDORA |
+| **Software** | Python 3.11, PyTorch TODO, CUDA TODO |
+
+</details>
 
 ---
 
