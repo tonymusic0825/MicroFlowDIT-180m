@@ -17,8 +17,38 @@ noise (4×32×32) ──► MicroFlowDiT (12 blocks, ~180M params) ──► vel
 
 ---
 
+## Samples
+
+Each GIF shows one generation from pure noise (t = 0) to the final image (t = 1), made with `generate_images.py -s`. The caption is the prompt.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="generated/A_sunny_street_in_the_summer_20261218_094733.gif" width="256" alt="A sunny street in the summer"><br><sub><i>A sunny street in the summer</i></sub></td>
+    <td align="center" width="33%"><img src="generated/A_dark_street_on_a_snowy_winter_20261218_094806.gif" width="256" alt="A dark street on a snowy winter"><br><sub><i>A dark street on a snowy winter</i></sub></td>
+    <td align="center" width="33%"><img src="generated/A_bright_night_street_with_christmas_lights_20261218_094854.gif" width="256" alt="A bright night street with christmas lights"><br><sub><i>A bright night street with christmas lights</i></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="generated/very_plain_old_street_during_the_day_20261218_094944.gif" width="256" alt="Very plain old street during the day"><br><sub><i>Very plain old street during the day</i></sub></td>
+    <td align="center" width="33%"><img src="generated/A_food_market_on_a_rainy_day_20261218_095418.gif" width="256" alt="A food market on a rainy day"><br><sub><i>A food market on a rainy day</i></sub></td>
+    <td align="center" width="33%"><img src="generated/A_mediterranean_view_20261218_095718.gif" width="256" alt="A mediterranean view"><br><sub><i>A mediterranean view</i></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="generated/mountain_peaks_on_a_sunny_day_20261218_095126.gif" width="256" alt="Mountain peaks on a sunny day"><br><sub><i>Mountain peaks on a sunny day</i></sub></td>
+    <td align="center" width="33%"><img src="generated/mountain_peaks_with_a_waterfall_on_a_sunny_day_20261218_095202.gif" width="256" alt="Mountain peaks with a waterfall on a sunny day"><br><sub><i>Mountain peaks with a waterfall on a sunny day</i></sub></td>
+    <td align="center" width="33%"><img src="generated/A_mysterious_magical_mountain_view_with_christmas__20261218_095833.gif" width="256" alt="A mysterious magical mountain view with christmas …"><br><sub><i>A mysterious magical mountain view with christmas …</i></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="generated/A_floating_island_in_the_sky_20261218_095238.gif" width="256" alt="A floating island in the sky"><br><sub><i>A floating island in the sky</i></sub></td>
+    <td align="center" width="33%"><img src="generated/A_floating_sky_castle_on_an_island_in_the_sky_20261218_095302.gif" width="256" alt="A floating sky castle on an island in the sky"><br><sub><i>A floating sky castle on an island in the sky</i></sub></td>
+    <td align="center" width="33%"><img src="generated/ship_at_sea_during_a_thunderstorm_20261218_095534.gif" width="256" alt="Ship at sea during a thunderstorm"><br><sub><i>Ship at sea during a thunderstorm</i></sub></td>
+  </tr>
+</table>
+
+---
+
 ## Contents
 
+- [Samples](#samples)
 - [Features](#features)
 - [Project structure](#project-structure)
 - [Requirements](#requirements)
@@ -226,7 +256,7 @@ This opens a prompt loop. Type a prompt and press Enter to generate an image, or
 | `-s`, `--save-gif` | off | Save the denoising GIF as `<prompt>_<timestamp>.gif` |
 | `--out-dir` | `./generated` | Folder for saved GIFs |
 
-**Display:** On Linux and macOS, images are shown in the terminal with `chafa -f sixels` and then deleted. Press Ctrl+C to close the viewer. On Windows, they open in a matplotlib window. Only `-s` saves anything to disk.
+**Display:** If `chafa` is installed (Linux/macOS), images are shown in the terminal with `chafa -f sixels` and then deleted. Press Ctrl+C to close the viewer. On Windows, or when `chafa` isn't installed, they open in a matplotlib window. With no display at all (for example over SSH), the image is saved as a PNG in `--out-dir`. `compare_epochs.py` falls back the same way and saves `epoch_comparison.png`.
 
 ### 6. Compare checkpoints across epochs
 
