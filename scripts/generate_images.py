@@ -88,7 +88,7 @@ def display_and_delete(pil_image, is_gif=False, frames=None):
             pil_image.save(temp_path)
 
         print("\nPress Ctrl+C to close the image viewer and return to the prompt...\n")
-        subprocess.run(["chafa", "-f", "sixels", temp_path])
+        subprocess.run(["chafa", "-f", "kitty", temp_path])
         
     except KeyboardInterrupt:
         print("\nDisplay closed.")
@@ -115,7 +115,7 @@ def main(args):
     text_encoder.eval()
 
     print("Loading MicroFlowDiT...")
-    model = MicroFlowDiT().to(device)
+    model = MicroFlowDiT(latent_size=args.res // 8).to(device)
 
     print(f"Loading checkpoint: {args.checkpoint}")
     if not os.path.exists(args.checkpoint):
@@ -179,7 +179,7 @@ def main(args):
             ).last_hidden_state.to(device=device, dtype=dtype)
 
             # Standard Flow Matching noise initialization
-            latents = torch.randn(1, 4, 32, 32, device=device, dtype=dtype)
+            latents = torch.randn(1, 4, args.res // 8, args.res // 8, device=device, dtype=dtype) 
 
             def latent_to_pil(current_latent):
                 scaled_latent = (current_latent / 0.18215).to(torch.float32)
@@ -187,7 +187,7 @@ def main(args):
                 decoded = (decoded / 2.0 + 0.5).clamp(0, 1)
                 img_np = decoded[0].permute(1, 2, 0).cpu().numpy()
                 img_np = (img_np * 255).astype("uint8")
-                return Image.fromarray(img_np).resize((256, 256), Image.Resampling.NEAREST)
+                return Image.fromarray(img_np).resize((args.res, args.res), Image.Resampling.NEAREST)
 
             # Collect frames if we're either displaying or saving the GIF
             collect_frames = args.gif or args.save_gif
@@ -196,14 +196,13 @@ def main(args):
             if collect_frames:
                 frames.append(latent_to_pil(latents))
 
-            dt = 1.0 / args.steps
-
             print(f"\nGenerating: '{user_input}' | Steps: {args.steps} | CFG: {args.cfg}")
 
             # Heun's 2nd-Order Solver
             for step in range(args.steps):
-                t_val = step / args.steps
-                t_next_val = (step + 1) / args.steps
+                t_val = shift_t(step / args.steps, args.shift)
+                t_next_val = shift_t((step + 1) / args.steps, args.shift)
+                dt = t_next_val - t_val
                 
                 t_tensor = torch.full((1,), t_val, device=device, dtype=torch.float32)
                 t_next_tensor = torch.full((1,), t_next_val, device=device, dtype=torch.float32)
@@ -248,6 +247,14 @@ def main(args):
             else:
                 display_and_delete(final_img, is_gif=False)
 
+def shift_t(t, shift):
+    """SD3-style timestop shift. Here t=0 is noise and t=1 is data.
+    
+    """
+    sigma = 1.0 - t                                     # noise level
+    sigma = shift * sigma / (1.0 + (shift - 1.0) * sigma)
+    return 1.0 - sigma
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="MicroFlowDiT Inference")
@@ -257,6 +264,12 @@ if __name__ == "__main__":
     parser.add_argument("-g", "--gif", action="store_true", help="Display a GIF of the generation process")
     parser.add_argument("-s", "--save-gif", action="store_true", help="Save a GIF of the generation process to --out-dir")
     parser.add_argument("--out-dir", type=str, default="./generated", help="Directory to save GIFs into")
-    
+    parser.add_argument("--res", type=int, default=256, choices=[256, 512], help="Image resolution")
+    parser.add_argument("--shift", type=float, default=None, help="Timestep shift (default: 1.0 at 256, 2.0 at 512)")
+
     args = parser.parse_args()
+
+    if args.shift is None:
+        args.shift = 1.0 if args.res == 256 else 2.0
+
     main(args)
