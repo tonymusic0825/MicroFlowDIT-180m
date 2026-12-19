@@ -10,7 +10,7 @@ from huggingface_hub import HfApi
 
 DATASET_NAME = "brivangl/midjourney-v6-llava"
 
-OUTPUT_DIR = "./midjourney_data"
+OUTPUT_DIR = "./data/midjourney_data"
 IMAGE_DIR = os.path.join(OUTPUT_DIR, "images")
 METADATA_FILE = os.path.join(OUTPUT_DIR, "metadata.jsonl")
 TEMP_DIR = os.path.join(OUTPUT_DIR, "temp")

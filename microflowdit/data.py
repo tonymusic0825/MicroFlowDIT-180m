@@ -106,8 +106,8 @@ def visualize_hdf5(h5_path, metadata_path, num_samples=3):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Verify and visualize HDF5 latent datasets.")
-    parser.add_argument("--h5_path", type=str, default="./midjourney_latents.h5", help="Path to the HDF5 file")
-    parser.add_argument("--jsonl_path", type=str, default="./midjourney_data/metadata.jsonl", help="Path to the JSONL metadata")
+    parser.add_argument("--h5_path", type=str, default="./data/midjourney_latents.h5", help="Path to the HDF5 file")
+    parser.add_argument("--jsonl_path", type=str, default="./data/midjourney_data/metadata.jsonl", help="Path to the JSONL metadata")
     parser.add_argument("--samples", type=int, default=3, help="Number of samples to decode and display")
     
     args = parser.parse_args()

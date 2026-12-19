@@ -11,7 +11,7 @@ from PIL import Image
 from diffusers import AutoencoderKL
 from transformers import CLIPTokenizer, CLIPTextModel
 
-from model import MicroFlowDiT
+from microflowdit.model import MicroFlowDiT
 
 
 def display_with_matplotlib(pil_image, is_gif=False, frames=None):

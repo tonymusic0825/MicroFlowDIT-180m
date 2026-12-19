@@ -9,8 +9,8 @@ from tqdm import tqdm
 from transformers import CLIPTextModel, CLIPTokenizer
 from torch.utils.tensorboard import SummaryWriter
 
-from data import HDF5LatentDataset
-from model import MicroFlowDiT
+from microflowdit.data import HDF5LatentDataset
+from microflowdit.model import MicroFlowDiT
 
 # ============================================================
 # Hyperparameters
@@ -334,7 +334,7 @@ def train(args):
  
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train MicroFlowDiT")
-    parser.add_argument("--h5_path", type=str, default="./midjourney_latents.h5")
+    parser.add_argument("--h5_path", type=str, default="./data/midjourney_latents.h5")
     parser.add_argument("--save_dir", type=str, default="./checkpoints")
     parser.add_argument(
         "--resume", type=str, default="auto",

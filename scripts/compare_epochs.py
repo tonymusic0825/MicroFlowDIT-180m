@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 from diffusers import AutoencoderKL
 from transformers import CLIPTokenizer, CLIPTextModel
 
-from model import MicroFlowDiT
+from microflowdit.model import MicroFlowDiT
 
 
 def main(args):

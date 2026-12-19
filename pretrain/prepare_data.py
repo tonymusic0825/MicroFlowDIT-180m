@@ -11,9 +11,9 @@ from torchvision import transforms
 from tqdm import tqdm
 from transformers import CLIPTextModel, CLIPTokenizer
 
-IMAGE_DIR = "./midjourney_data/images"
-METADATA_FILE = "./midjourney_data/metadata.json"
-OUTPUT_H5 = "./midjourney_latents.h5"
+IMAGE_DIR = "./data/midjourney_data/images"
+METADATA_FILE = "./data/midjourney_data/metadata.jsonl"
+OUTPUT_H5 = "./data/midjourney_latents.h5"
 
 MAX_SAMPLES = 1000000
 BATCH_SIZE = 64

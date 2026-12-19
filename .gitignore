@@ -1,11 +1,21 @@
-midjourney_data
-visualize_crop.py
+# Data and weights (large, regenerable)
+data/
 *.h5
-.vscode
-./__pycache__
 *.pt
-__pycache__
 *.pth
+*.safetensors
+checkpoints/
+
+# Scratch outputs (curated samples live in assets/)
+generated/
+my_gifs/
+
+# Local experiments
 test.py
-my_gifs
 web_app.py
+visualize_crop.py
+
+# Python / editor
+__pycache__/
+.venv/
+.vscode/

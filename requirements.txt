@@ -1,0 +1,14 @@
+# Install PyTorch first with the CUDA build for your GPU, e.g.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+diffusers
+transformers
+huggingface_hub
+h5py
+numpy
+pillow
+matplotlib
+tqdm
+requests
+pyarrow
+psutil
+tensorboard
