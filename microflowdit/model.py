@@ -8,12 +8,13 @@ import torch.nn as nn
 # add positional embedding for our transformer 
 # ================================================
 
-def get_2d_sincos_pos_embed(embed_dim, grid_size):
+def get_2d_sincos_pos_embed(embed_dim, grid_size, base_grid_size=16):
     """Generates a 2D sine-cosine positional embedding grid."""
     assert embed_dim % 4 == 0
 
-    grid_h = torch.arange(grid_size, dtype=torch.float32)
-    grid_w = torch.arange(grid_size, dtype=torch.float32)
+    scale = base_grid_size / grid_size
+    grid_h = torch.arange(grid_size, dtype=torch.float32) * scale
+    grid_w = torch.arange(grid_size, dtype=torch.float32) * scale
     grid = torch.meshgrid(grid_h, grid_w, indexing="ij")
 
     pos_dim = embed_dim // 4
@@ -178,12 +179,14 @@ class FinalLayer(nn.Module):
 
 class MicroFlowDiT(nn.Module):
     """The complete ~130M parameter Diffusion Transformer model."""
-    def __init__(self, in_channels=4, hidden_size=768, depth=12, num_heads=12, patch_size=2):
+    def __init__(self, in_channels=4, hidden_size=768, depth=12, num_heads=12, patch_size=2, latent_size=32):
         super().__init__()
         self.patch_embed = PatchEmbedder(in_channels, hidden_size, patch_size)
         self.t_embedder = TimestepEmbedder(hidden_size)
+        self.patch_size = patch_size
+        self.latent_size = latent_size
 
-        grid_size = 32 // patch_size
+        grid_size = latent_size // patch_size
         num_patches = grid_size ** 2
 
         pos_embed = get_2d_sincos_pos_embed(hidden_size, grid_size)
@@ -218,6 +221,6 @@ class MicroFlowDiT(nn.Module):
         batch_size = x.shape[0]
         x = x.reshape(batch_size, self.grid_size, self.grid_size, self.patch_size, self.patch_size, 4)
         x = x.permute(0, 5, 1, 3, 2, 4)
-        x = x.reshape(batch_size, 4, 32, 32)
+        x = x.reshape(batch_size, 4, self.latent_size, self.latent_size)
 
         return x
