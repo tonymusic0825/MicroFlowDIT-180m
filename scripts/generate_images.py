@@ -179,7 +179,10 @@ def main(args):
             ).last_hidden_state.to(device=device, dtype=dtype)
 
             # Standard Flow Matching noise initialization
-            latents = torch.randn(1, 4, args.res // 8, args.res // 8, device=device, dtype=dtype) 
+            # Seeding if applied
+            seed = args.seed if args.seed is not None else torch.randint(0, 2**31 - 1, (1,)).item()
+            generator = torch.Generator().manual_seed(seed)   
+            latents = torch.randn(1, 4, args.res // 8, args.res // 8, generator=generator).to(device=device, dtype=dtype)
 
             def latent_to_pil(current_latent):
                 scaled_latent = (current_latent / 0.18215).to(torch.float32)
@@ -263,9 +266,10 @@ if __name__ == "__main__":
     parser.add_argument("--cfg", type=float, default=5.0, help="Classifier-Free Guidance scale")
     parser.add_argument("-g", "--gif", action="store_true", help="Display a GIF of the generation process")
     parser.add_argument("-s", "--save-gif", action="store_true", help="Save a GIF of the generation process to --out-dir")
-    parser.add_argument("--out-dir", type=str, default="./generated", help="Directory to save GIFs into")
+    parser.add_argument("--out-dir", type=str, default="./my_gifs", help="Directory to save GIFs into")
     parser.add_argument("--res", type=int, default=256, choices=[256, 512], help="Image resolution")
     parser.add_argument("--shift", type=float, default=None, help="Timestep shift (default: 1.0 at 256, 2.0 at 512)")
+    parser.add_argument("--seed", type=int, default=None, help="Seed for reproducible images (default: random each time)")
 
     args = parser.parse_args()
 
