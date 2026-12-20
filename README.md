@@ -55,6 +55,11 @@ Each GIF shows one generation from pure noise (t = 0) to the final image (t = 1)
 
 The base model was fine-tuned from 256×256 to 512×512 (see [Stage 2](#stage-2-resolution-fine-tune-256--512)). Every pair below uses the **same prompt and the same seed (1307)**. Sampling settings: steps=&lt;steps&gt;, cfg=&lt;cfg&gt;, shift=&lt;shift&gt;.
 
+<p align="center">
+  <img src="ftvsorig/resolutionft/after/Snowy_mountain_peaks_with_magical_lights_seed1307_20261220_105704.png" width="512" alt="Snowy mountain peaks with magical lights, 512x512, fine-tuned model">
+  <br><sub><i>"Snowy mountain peaks with magical lights": fine-tuned model, full 512×512 size</i></sub>
+</p>
+
 ### Resolution: sharp detail instead of smeared texture
 
 "Before" is the base model run directly at 512×512, with its positional embeddings interpolated and the timestep shift applied, but no training at that resolution. The layout is already mostly right, but the fine texture falls apart into smears and speckles, because the model has never seen what detail looks like at that scale. After fine-tuning, the same noise turns into sharp ridges, rigging, waves and street lights.
