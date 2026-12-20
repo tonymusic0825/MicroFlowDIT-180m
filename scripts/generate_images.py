@@ -45,13 +45,26 @@ def display_with_matplotlib(pil_image, is_gif=False, frames=None):
         plt.show()
 
 
-def save_gif(frames, prompt, out_dir):
-    """Saves the generation frames as a GIF named after the prompt + a timestamp,
-    so repeated prompts in the same session never overwrite each other."""
+def output_path(prompt, out_dir, seed, ext):
+    """<prompt>_seed<seed>_<timestamp>.<ext>, so repeated prompts never overwrite each other
+    and the seed is always there to reproduce the image."""
     os.makedirs(out_dir, exist_ok=True)
     slug = re.sub(r"[^a-zA-Z0-9]+", "_", prompt).strip("_")[:50] or "image"
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    path = os.path.join(out_dir, f"{slug}_{timestamp}.gif")
+    return os.path.join(out_dir, f"{slug}_seed{seed}_{timestamp}.{ext}")
+
+
+def save_image(image, prompt, out_dir, seed):
+    """Saves the final image as a PNG."""
+    path = output_path(prompt, out_dir, seed, "png")
+    image.save(path)
+    print(f"Saved image to: {path}")
+    return path
+
+
+def save_gif(frames, prompt, out_dir, seed):
+    """Saves the generation frames as a GIF."""
+    path = output_path(prompt, out_dir, seed, "gif")
 
     frames[0].save(
         path,
@@ -199,7 +212,7 @@ def main(args):
             if collect_frames:
                 frames.append(latent_to_pil(latents))
 
-            print(f"\nGenerating: '{user_input}' | Steps: {args.steps} | CFG: {args.cfg}")
+            print(f"\nGenerating: '{user_input}' | Steps: {args.steps} | CFG: {args.cfg} | Shift: {args.shift} | Seed: {seed}")
 
             # Heun's 2nd-Order Solver
             for step in range(args.steps):
@@ -242,7 +255,9 @@ def main(args):
             final_img = latent_to_pil(latents)
 
             if args.save_gif:
-                save_gif(frames, user_input, args.out_dir)
+                save_gif(frames, user_input, args.out_dir, seed)
+            if args.save_image:
+                save_image(final_img, user_input, args.out_dir, seed)
 
             # Display and instantly delete based on arguments
             if args.gif:
@@ -251,9 +266,7 @@ def main(args):
                 display_and_delete(final_img, is_gif=False)
 
 def shift_t(t, shift):
-    """SD3-style timestop shift. Here t=0 is noise and t=1 is data.
-    
-    """
+    """SD3-style timestep shift. Here t=0 is noise and t=1 is data."""
     sigma = 1.0 - t                                     # noise level
     sigma = shift * sigma / (1.0 + (shift - 1.0) * sigma)
     return 1.0 - sigma
@@ -265,9 +278,10 @@ if __name__ == "__main__":
     parser.add_argument("--steps", type=int, default=80, help="Number of solver steps")
     parser.add_argument("--cfg", type=float, default=5.0, help="Classifier-Free Guidance scale")
     parser.add_argument("-g", "--gif", action="store_true", help="Display a GIF of the generation process")
-    parser.add_argument("-s", "--save-gif", action="store_true", help="Save a GIF of the generation process to --out-dir")
+    parser.add_argument("-sg", "--save-gif", action="store_true", help="Save a GIF of the generation process to --out-dir")
+    parser.add_argument("-sd", "--save-image", action="store_true", help="Save the final image as a PNG to --out-dir")
     parser.add_argument("-d", "--display", action="store_true", help="Show the final image in the terminal")
-    parser.add_argument("--out-dir", type=str, default="./my_gifs", help="Directory to save GIFs into")
+    parser.add_argument("--out-dir", type=str, default="./my_gifs", help="Directory to save GIFs and images into")
     parser.add_argument("--res", type=int, default=256, choices=[256, 512], help="Image resolution")
     parser.add_argument("--shift", type=float, default=None, help="Timestep shift (default: 1.0 at 256, 2.0 at 512)")
     parser.add_argument("--seed", type=int, default=None, help="Seed for reproducible images (default: random each time)")
