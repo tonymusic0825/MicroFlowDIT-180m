@@ -247,7 +247,7 @@ def main(args):
             # Display and instantly delete based on arguments
             if args.gif:
                 display_and_delete(final_img, is_gif=True, frames=frames)
-            else:
+            elif args.display:
                 display_and_delete(final_img, is_gif=False)
 
 def shift_t(t, shift):
@@ -266,6 +266,7 @@ if __name__ == "__main__":
     parser.add_argument("--cfg", type=float, default=5.0, help="Classifier-Free Guidance scale")
     parser.add_argument("-g", "--gif", action="store_true", help="Display a GIF of the generation process")
     parser.add_argument("-s", "--save-gif", action="store_true", help="Save a GIF of the generation process to --out-dir")
+    parser.add_argument("-d", "--display", action="store_true", help="Show the final image in the terminal")
     parser.add_argument("--out-dir", type=str, default="./my_gifs", help="Directory to save GIFs into")
     parser.add_argument("--res", type=int, default=256, choices=[256, 512], help="Image resolution")
     parser.add_argument("--shift", type=float, default=None, help="Timestep shift (default: 1.0 at 256, 2.0 at 512)")

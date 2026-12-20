@@ -19,3 +19,4 @@ visualize_crop.py
 __pycache__/
 .venv/
 .vscode/
+512finetune_gifs
